@@ -1,0 +1,215 @@
+#INFO: **** input file is /scratch/project/user/99_all_electron_unified/pyscf/g0w0.py ****
+"""G0W0@PBE gap and RPA energies of a crystal with PySCF (all electrons, Gaussian density fitting), basis set and cell of the CP2K input.
+Usage: g0w0.py <a.inp> <nk>"""
+import re, sys
+import numpy as np
+from pyscf.pbc import gto, dft, df
+from pyscf.pbc.dft import gen_grid
+from pyscf.pbc.gw import krgw_ac
+f, nk = sys.argv[1], int(sys.argv[2]); eV = 27.211386
+text = open(f).read()
+def basis(el):
+    l = [x.split() for x in re.search(r"&KIND %s\n.*?&BASIS ORB\n(.*?)&END BASIS" % el, text, re.S)[1].strip().split("\n")]
+    return [[int(l[1+2*i][1]), [float(l[2+2*i][0]), 1.0]] for i in range(int(l[0][0]))]
+cell = gto.Cell(); c = text[text.index("&CELL"):]
+cell.a = np.array([[float(v) for v in re.search(r"(?m)^\s*%s\s+(\S+)\s+(\S+)\s+(\S+)" % x, c).groups()] for x in "ABC"])
+at = [x.split() for x in re.search(r"SCALED\n(.*?)&END COORD", text, re.S)[1].strip().split("\n")]
+cell.atom = [[x[0], tuple(np.array(x[1:4], float) @ cell.a)] for x in at]
+cell.basis = {x[0]: basis(x[0]) for x in at}
+cell.verbose = 4; cell.precision = 1e-9; cell.build()
+kpts = cell.make_kpts([nk]*3)
+mf = dft.KRKS(cell, kpts); mf.with_df = df.GDF(cell, kpts); mf.with_df.auxbasis = "def2-universal-jkfit" if len(sys.argv) < 4 else "def2-tzvp-ri"
+mf.with_df._j_only = False; mf.with_df.build(j_only=False); mf.grids = gen_grid.BeckeGrids(cell); mf.grids.level = 4; mf.xc = "pbe"; mf.conv_tol = 1e-8; mf.kernel()
+n = cell.nelectron//2
+for fc in (True, False):
+    gw = krgw_ac.KRGWAC(mf); gw.linearized = False; gw.ac = "pade"; gw.fc = fc
+    gw.kernel(kptlist=[0], orbs=range(n-1, n+1))
+    e = np.array(gw.mo_energy)[0]*eV
+    print("RESULT", f, "k", nk, "finite-size correction", fc, "G0W0 gap at Gamma %.3f PBE %.3f" % (e[n]-e[n-1], (mf.mo_energy[0][n]-mf.mo_energy[0][n-1])*eV), flush=True)
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='n2cn0207', release='5.14.0-687.66.1.el9_8.x86_64', version='#1 SMP PREEMPT_DYNAMIC Thu Nov 5 17:03:23 UTC 2026', machine='x86_64')  Threads 32
+Python 3.12.3 (main, Sep 17 2024, 19:47:16) [GCC 13.3.0]
+numpy 2.5.5  scipy 1.18.1  h5py 3.16.0
+Date: Thu Dec 31 00:04:25 2026
+PySCF version 2.15.1
+PySCF path  /scratch/project/user/79_gw_bse_blue_copper_check/venv/lib/python3.12/site-packages/pyscf
+
+[ENV] PYSCF_TMPDIR /scratch/project/user/99_all_electron_unified/pyscf/tmp
+[ENV] PYSCF_MAX_MEMORY 55000
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 2
+[INPUT] num. electrons = 12
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 Li     0.000000000000   0.000000000000   0.000000000000 AA    0.000000000000   0.000000000000   0.000000000000 Bohr   0.0
+[INPUT]  2 F      2.013000000000   2.013000000000   2.013000000000 AA    3.804018688749   3.804018688749   3.804018688749 Bohr   0.0
+
+nuclear repulsion = -30.9858600226146
+number of shells = 28
+number of NR pGTOs = 46
+number of NR cGTOs = 46
+basis = {'Li': [[0, [6269.262801, 1.0]], [0, [940.31612431, 1.0]], [0, [214.22107528, 1.0]], [0, [60.759840184, 1.0]], [0, [19.915152032, 1.0]], [0, [7.3171509797, 1.0]], [0, [2.9724674216, 1.0]], [0, [1.2639852314, 1.0]], [0, [0.50255162, 1.0]], [0, [0.10007462, 1.0]], [1, [0.14507133, 1.0]]], 'F': [[0, [35479.100441, 1.0]], [0, [5318.4728983, 1.0]], [0, [1210.4810975, 1.0]], [0, [342.8551814, 1.0]], [0, [112.01943181, 1.0]], [0, [40.714740248, 1.0]], [0, [16.039678111, 1.0]], [0, [6.503818674, 1.0]], [0, [1.44200749, 1.0]], [0, [0.45977258, 1.0]], [1, [80.233900483, 1.0]], [1, [18.594010743, 1.0]], [1, [5.6867902653, 1.0]], [1, [1.9511006294, 1.0]], [1, [0.63228452, 1.0]], [1, [0.19835532, 1.0]], [2, [0.56312635, 1.0]]]}
+ecp = {}
+CPU time:         7.50
+lattice vectors  a1 [0.000000000, 3.804018689, 3.804018689]
+                 a2 [3.804018689, 0.000000000, 3.804018689]
+                 a3 [3.804018689, 3.804018689, 0.000000000]
+dimension = 3
+low_dim_ft_type = None
+Cell volume = 110.093
+rcut = 23.043954339156084 (nimgs = [6 6 6])
+precision = 1e-09
+pseudo = None
+ke_cutoff = 4343581.014637763
+    = [5049 5049 5049] mesh (128711132649 PWs)
+
+
+******** <class 'pyscf.pbc.df.df.GDF'> ********
+auxbasis = def2-universal-jkfit
+exp_to_discard = None
+_cderi_to_save = /scratch/project/user/99_all_electron_unified/pyscf/tmp/tmpx40l7oik
+len(kpts) = 27
+Drop 0 primitive fitting functions
+make aux basis, num shells = 42, num cGTOs = 128
+auxcell.rcut 28.736641722994822
+
+
+******** <class 'pyscf.pbc.df.rsdf_builder._RSGDFBuilder'> ********
+mesh = [7 7 7] (343 PWs)
+ke_cutoff = 6.138425240972286
+omega = 0.2944256037868072
+exclude_d_aux = True
+exclude_dd_block = True
+j2c_eig_always = False
+has_long_range = True
+
+
+******** <class 'pyscf.pbc.dft.krks.KRKS'> ********
+method = KRKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-08
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /scratch/project/user/99_all_electron_unified/pyscf/tmp/tmpe58hjr3m
+max_memory 55000 MB (current use 990 MB)
+
+
+******** PBC SCF flags ********
+N kpts = 27
+Exchange divergence treatment (exxdiv) = ewald
+    madelung (= occupied orbital energy shift) = 0.2008780033807267
+    Total energy shift due to Ewald probe charge = -1/2 * Nelec*madelung = -1.20526802028
+DF object = <pyscf.pbc.df.df.GDF object at 0x14f426be2510>
+XC functionals = pbe
+small_rho_cutoff = 0
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x14f3d94e4d60>
+grids dens level: 4
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x14f3d94e5e40>
+Set gradient conv threshold to 0.0001
+
+
+******** <class 'pyscf.pbc.df.rsdf_builder._RSNucBuilder'> ********
+mesh = [11 11 11] (1331 PWs)
+ke_cutoff = 17.051181224923013
+omega = 0.5013433610046314
+exclude_d_aux = False
+exclude_dd_block = True
+j2c_eig_always = False
+has_long_range = True
+tot grids = 54702
+cell vol = 110.092548  sum(weights) = 110.120961
+nelec by numeric integration = 12.000373499298265
+init E= -107.998122257498
+  HOMO = -0.00282957286283  LUMO = 0.350396469654  gap/eV = 9.61177
+nelec by numeric integration = 12.000150291269929
+cycle= 1 E= -107.439557554404  delta_E= 0.559  |g|= 1.22  |ddm|= 16.9
+  HOMO = 0.0834834336276  LUMO = 0.37775160261  gap/eV = 8.00744
+nelec by numeric integration = 12.0001977435217
+cycle= 2 E= -107.429192329029  delta_E= 0.0104  |g|= 1.81  |ddm|= 1.21
+  HOMO = 0.0341495198541  LUMO = 0.36662418557  gap/eV = 9.04710
+nelec by numeric integration = 12.000164305613424
+cycle= 3 E= -107.445475259411  delta_E= -0.0163  |g|= 0.149  |ddm|= 0.711
+  HOMO = 0.0365343949532  LUMO = 0.367423242004  gap/eV = 9.00394
+nelec by numeric integration = 12.0001659526218
+cycle= 4 E= -107.445557997883  delta_E= -8.27e-05  |g|= 0.0091  |ddm|= 0.0413
+  HOMO = 0.0367214522883  LUMO = 0.367433677853  gap/eV = 8.99914
+nelec by numeric integration = 12.000166056915228
+cycle= 5 E= -107.44555836945  delta_E= -3.72e-07  |g|= 0.00103  |ddm|= 0.00304
+  HOMO = 0.0367496609124  LUMO = 0.367444244319  gap/eV = 8.99866
+nelec by numeric integration = 12.00016607380974
+cycle= 6 E= -107.44555837452  delta_E= -5.07e-09  |g|= 3.79e-05  |ddm|= 0.000421
+  HOMO = 0.0367467361537  LUMO = 0.367443400646  gap/eV = 8.99871
+nelec by numeric integration = 12.000166072129385
+Extra cycle  E= -107.445558374506  delta_E= 1.39e-11  |g|= 6.63e-05  |ddm|= 3.79e-05
+converged SCF energy = -107.445558374506
+
+******** <class 'pyscf.pbc.gw.krgw_ac.KRGWAC'> ********
+method = KRGWAC
+GW nocc = 6, nvir = 40, nkpts = 27
+k-point list = [0]
+orbital list = range(5, 7)
+off-diagonal self-energy = False
+GW density matrix = False
+density-fitting for exchange = False
+outcore for self-energy= False
+finite size corrections = True
+grids for finite size corrections = False
+broadening parameter = 5.000e-03
+number of grids = 100
+analytic continuation method = pade
+imaginary frequency cutoff = 5.0
+Pade points = 18
+Pade step ratio = 0.667
+use perturbative linearized QP eqn = False
+QPE max iter = 100
+QPE tolerance = 1.0e-06
+
+
+WARN: GW QP energies may not be sorted from min to max
+
+RESULT full/LiF+k4/a.inp k 3 finite-size correction True G0W0 gap at Gamma 13.758 PBE 8.999
+
+******** <class 'pyscf.pbc.gw.krgw_ac.KRGWAC'> ********
+method = KRGWAC
+GW nocc = 6, nvir = 40, nkpts = 27
+k-point list = [0]
+orbital list = range(5, 7)
+off-diagonal self-energy = False
+GW density matrix = False
+density-fitting for exchange = False
+outcore for self-energy= False
+finite size corrections = False
+grids for finite size corrections = False
+broadening parameter = 5.000e-03
+number of grids = 100
+analytic continuation method = pade
+imaginary frequency cutoff = 5.0
+Pade points = 18
+Pade step ratio = 0.667
+use perturbative linearized QP eqn = False
+QPE max iter = 100
+QPE tolerance = 1.0e-06
+
+
+WARN: GW QP energies may not be sorted from min to max
+
+RESULT full/LiF+k4/a.inp k 3 finite-size correction False G0W0 gap at Gamma 11.946 PBE 8.999

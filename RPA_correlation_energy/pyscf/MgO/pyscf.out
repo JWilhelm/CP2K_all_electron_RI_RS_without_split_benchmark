@@ -1,0 +1,171 @@
+#INFO: **** input file is /scratch/99_all_electron_unified/pyscf/rpa.py ****
+"""G0W0@PBE gap and RPA energies of a crystal with PySCF (all electrons, Gaussian density fitting), basis set and cell of the CP2K input.
+Usage: g0w0.py <a.inp> <nk>"""
+import re, sys
+import numpy as np
+from pyscf.pbc import gto, dft, df
+from pyscf.pbc.dft import gen_grid
+from pyscf.pbc.gw import krpa
+f, nk = sys.argv[1], int(sys.argv[2]); eV = 27.211386
+text = open(f).read()
+def basis(el):
+    l = [x.split() for x in re.search(r"&KIND %s\n.*?&BASIS ORB\n(.*?)&END BASIS" % el, text, re.S)[1].strip().split("\n")]
+    return [[int(l[1+2*i][1]), [float(l[2+2*i][0]), 1.0]] for i in range(int(l[0][0]))]
+cell = gto.Cell(); c = text[text.index("&CELL"):]
+cell.a = np.array([[float(v) for v in re.search(r"(?m)^\s*%s\s+(\S+)\s+(\S+)\s+(\S+)" % x, c).groups()] for x in "ABC"])
+at = [x.split() for x in re.search(r"SCALED\n(.*?)&END COORD", text, re.S)[1].strip().split("\n")]
+cell.atom = [[x[0], tuple(np.array(x[1:4], float) @ cell.a)] for x in at]
+cell.basis = {x[0]: basis(x[0]) for x in at}
+cell.verbose = 4; cell.precision = 1e-9; cell.build()
+kpts = cell.make_kpts([nk]*3)
+mf = dft.KRKS(cell, kpts); mf.with_df = df.GDF(cell, kpts); mf.with_df.auxbasis = "def2-universal-jkfit" if False else "def2-tzvp-ri"
+mf.with_df._j_only = False; mf.with_df.build(j_only=False); mf.grids = gen_grid.BeckeGrids(cell); mf.grids.level = 4; mf.xc = "pbe"; mf.conv_tol = 1e-8; mf.kernel()
+n_core = int(sys.argv[4])               # bands left out of the polarizability
+r = krpa.KRPA(mf, frozen=n_core) if n_core else krpa.KRPA(mf)
+r.kernel()
+print("RESULT", f, "k", nk, "bands left out", n_core, "E_c^RPA %.6f Ha per cell" % r.e_corr, "E_tot %.6f" % r.e_tot, flush=True)
+#INFO: ******************** input file end ********************
+
+
+System: uname_result(system='Linux', node='n2cn0820', release='5.14.0-687.66.1.el9_8.x86_64', version='#1 SMP PREEMPT_DYNAMIC Thu Nov 5 17:03:23 UTC 2026', machine='x86_64')  Threads 32
+Python 3.12.3 (main, Sep 17 2024, 19:47:16) [GCC 13.3.0]
+numpy 2.5.5  scipy 1.18.1  h5py 3.16.0
+Date: Thu Dec 31 00:26:39 2026
+PySCF version 2.15.1
+PySCF path  /scratch/79_gw_bse_blue_copper_check/venv/lib/python3.12/site-packages/pyscf
+
+[ENV] PYSCF_TMPDIR /scratch/99_all_electron_unified/pyscf/tmp
+[ENV] PYSCF_MAX_MEMORY 55000
+[CONFIG] conf_file None
+[INPUT] verbose = 4
+[INPUT] num. atoms = 2
+[INPUT] num. electrons = 20
+[INPUT] charge = 0
+[INPUT] spin (= nelec alpha-beta = 2S) = 0
+[INPUT] symmetry False subgroup None
+[INPUT] Mole.unit = angstrom
+[INPUT] Symbol           X                Y                Z      unit          X                Y                Z       unit  Magmom
+[INPUT]  1 Mg     0.000000000000   0.000000000000   0.000000000000 AA    0.000000000000   0.000000000000   0.000000000000 Bohr   0.0
+[INPUT]  2 O      2.105500000000   2.105500000000   2.105500000000 AA    3.978818355272   3.978818355272   3.978818355272 Bohr   0.0
+
+nuclear repulsion = -73.0669209720029
+number of shells = 38
+number of NR pGTOs = 72
+number of NR cGTOs = 72
+basis = {'Mg': [[0, [31438.349555, 1.0]], [0, [4715.5153354, 1.0]], [0, [1073.1629247, 1.0]], [0, [303.57238768, 1.0]], [0, [98.626251042, 1.0]], [0, [64.876913004, 1.0]], [0, [34.943808417, 1.0]], [0, [19.725520777, 1.0]], [0, [12.859785199, 1.0]], [0, [2.8951804339, 1.0]], [0, [1.34711883, 1.0]], [0, [0.5432945116, 1.0]], [0, [0.34506887, 1.0]], [1, [179.87189612, 1.0]], [1, [42.120069376, 1.0]], [1, [13.120503032, 1.0]], [1, [4.6257503609, 1.0]], [1, [1.6695211016, 1.0]], [1, [0.56631001, 1.0]], [1, [0.18813966, 1.0]], [2, [0.69355357, 1.0]]], 'O': [[0, [27032.382631, 1.0]], [0, [4052.3871392, 1.0]], [0, [922.3272271, 1.0]], [0, [261.24070989, 1.0]], [0, [85.354641351, 1.0]], [0, [31.035035245, 1.0]], [0, [12.260860728, 1.0]], [0, [4.9987076005, 1.0]], [0, [1.0987136, 1.0]], [0, [0.35658701, 1.0]], [1, [63.274954801, 1.0]], [1, [14.627049379, 1.0]], [1, [4.4501223456, 1.0]], [1, [1.5275799647, 1.0]], [1, [0.5489735, 1.0]], [1, [0.18586711, 1.0]], [2, [0.25346213, 1.0]]]}
+ecp = {}
+CPU time:         7.54
+lattice vectors  a1 [0.000000000, 3.978818355, 3.978818355]
+                 a2 [3.978818355, 0.000000000, 3.978818355]
+                 a3 [3.978818355, 3.978818355, 0.000000000]
+dimension = 3
+low_dim_ft_type = None
+Cell volume = 125.977
+rcut = 18.544945539383974 (nimgs = [5 5 5])
+precision = 1e-09
+pseudo = None
+ke_cutoff = 3841490.083421116
+    = [4967 4967 4967] mesh (122541299063 PWs)
+
+
+******** <class 'pyscf.pbc.df.df.GDF'> ********
+auxbasis = def2-tzvp-ri
+exp_to_discard = None
+_cderi_to_save = /scratch/99_all_electron_unified/pyscf/tmp/tmp3qdc6o6o
+len(kpts) = 27
+Drop 0 primitive fitting functions
+make aux basis, num shells = 50, num cGTOs = 168
+auxcell.rcut 25.26460980669852
+
+
+******** <class 'pyscf.pbc.df.rsdf_builder._RSGDFBuilder'> ********
+mesh = [7 7 7] (343 PWs)
+ke_cutoff = 5.610919388232596
+omega = 0.2822078362144281
+exclude_d_aux = True
+exclude_dd_block = True
+j2c_eig_always = False
+has_long_range = True
+
+
+******** <class 'pyscf.pbc.dft.krks.KRKS'> ********
+method = KRKS
+initial guess = minao
+damping factor = 0
+level_shift factor = 0
+DIIS = <class 'pyscf.scf.diis.CDIIS'>
+diis_start_cycle = 1
+diis_space = 8
+diis_damp = 0
+SCF conv_tol = 1e-08
+SCF conv_tol_grad = None
+SCF max_cycles = 50
+direct_scf = True
+direct_scf_tol = 1e-13
+chkfile to save SCF result = /scratch/99_all_electron_unified/pyscf/tmp/tmpyvuopsui
+max_memory 55000 MB (current use 955 MB)
+
+
+******** PBC SCF flags ********
+N kpts = 27
+Exchange divergence treatment (exxdiv) = ewald
+    madelung (= occupied orbital energy shift) = 0.19205291892918674
+    Total energy shift due to Ewald probe charge = -1/2 * Nelec*madelung = -1.92052918929
+DF object = <pyscf.pbc.df.df.GDF object at 0x14fcb1fc9c10>
+XC functionals = pbe
+small_rho_cutoff = 0
+radial grids: 
+    Treutler-Ahlrichs [JCP 102, 346 (1995); DOI:10.1063/1.469408] (M4) radial grids
+    
+becke partition: Becke, JCP 88, 2547 (1988); DOI:10.1063/1.454033
+pruning grids: <function nwchem_prune at 0x14fcb1e48d60>
+grids dens level: 4
+symmetrized grids: False
+atomic radii adjust function: <function treutler_atomic_radii_adjust at 0x14fcb1e49e40>
+Set gradient conv threshold to 0.0001
+
+
+******** <class 'pyscf.pbc.df.rsdf_builder._RSNucBuilder'> ********
+mesh = [11 11 11] (1331 PWs)
+ke_cutoff = 15.585887189534988
+omega = 0.47995418549893243
+exclude_d_aux = False
+exclude_dd_block = True
+j2c_eig_always = False
+has_long_range = True
+tot grids = 55974
+cell vol = 125.977311  sum(weights) = 126.006888
+nelec by numeric integration = 20.00014627535569
+init E= -277.964242119304
+  HOMO = 0.209622341197  LUMO = 0.519248754181  gap/eV = 8.42536
+nelec by numeric integration = 20.000189935186107
+cycle= 1 E= -275.175279296903  delta_E= 2.79  |g|= 7.13  |ddm|=  780
+  HOMO = 0.423185829716  LUMO = 0.568952600635  gap/eV = 3.96652nnelec by numeric integration = 20.00036514306302
+cycle= 2 E= -275.054800285764  delta_E= 0.12  |g|= 7.78  |ddm|= 5.27
+  HOMO = 0.240388506683  LUMO = 0.512680601667  gap/eV = 7.40945
+nelec by numeric integration = 20.000205355565384
+cycle= 3 E= -275.297411076471  delta_E= -0.243  |g|= 2.37  |ddm|= 4.54
+  HOMO = 0.298329066087  LUMO = 0.533092688885  gap/eV = 6.3882nenelec by numeric integration = 20.000254406613816
+cycle= 4 E= -275.32819823668  delta_E= -0.0308  |g|= 0.206  |ddm|=  1.3
+  HOMO = 0.293234641667  LUMO = 0.530702200074  gap/eV = 6.4618nenelec by numeric integration = 20.000251605231878
+cycle= 5 E= -275.32843010616  delta_E= -0.000232  |g|= 0.0033  |ddm|= 0.0907
+  HOMO = 0.29317449179  LUMO = 0.530575059238  gap/eV = 6.46000nnelec by numeric integration = 20.00025173181042
+cycle= 6 E= -275.328430144458  delta_E= -3.83e-08  |g|= 0.000886  |ddm|= 0.00313
+  HOMO = 0.29315262108  LUMO = 0.53056401655  gap/eV = 6.46029
+nelec by numeric integration = 20.000251722973125
+cycle= 7 E= -275.328430148456  delta_E= -4e-09  |g|= 2.78e-05  |ddm|= 0.000401
+  HOMO = 0.293151776676  LUMO = 0.530563719159  gap/eV = 6.46031
+nelec by numeric integration = 20.00025172211501
+Extra cycle  E= -275.328430148457  delta_E= -1.19e-12  |g|= 2.74e-05  |ddm|= 4.78e-05
+converged SCF energy = -275.328430148457
+
+******** <class 'pyscf.pbc.gw.krpa.KRPA'> ********
+method = KRPA
+RPA nocc = 4, nvir = 62, nkpts = 27
+frozen orbitals = 6
+grid type = legendre
+outcore mode = False
+RPA finite size corrections = False
+ACFD exchange energy = False
+
+RESULT full/MgO+k4/a.inp k 3 bands left out 6 E_c^RPA -0.288446 Ha per cell E_tot -274.959328

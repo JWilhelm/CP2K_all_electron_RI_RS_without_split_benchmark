@@ -1,0 +1,163 @@
+&GLOBAL
+  PRINT_LEVEL MEDIUM
+  PROJECT gw
+  RUN_TYPE ENERGY
+&END GLOBAL
+
+&FORCE_EVAL
+  METHOD Quickstep
+  &DFT
+    BASIS_SET_FILE_NAME BASIS_RI_AUG_MOLOPT_ae
+    POTENTIAL_FILE_NAME ALL_POTENTIALS
+    SORT_BASIS EXP
+    &KPOINTS
+      GAMMA_CENTERED T
+      PARALLEL_GROUP_SIZE -1
+      SCHEME MONKHORST-PACK 4 4 4
+    &END KPOINTS
+    &MGRID
+      CUTOFF 500
+      REL_CUTOFF 60
+    &END MGRID
+    &QS
+      EPS_DEFAULT 1.0E-14
+      METHOD GAPW
+    &END QS
+    &SCF
+      ADDED_MOS -1
+      EPS_EIGVAL 1.0E-12
+      EPS_SCF 1.0E-6
+      MAX_SCF 500
+      SCF_GUESS ATOMIC
+      &MIXING
+        ALPHA 0.4
+        BETA 1.5
+        METHOD BROYDEN_MIXING
+        NBROYDEN 8
+      &END MIXING
+      &PRINT
+        &RESTART OFF
+        &END RESTART
+      &END PRINT
+    &END SCF
+    &XC
+      &XC_FUNCTIONAL PBE
+      &END XC_FUNCTIONAL
+    &END XC
+  &END DFT
+  &PROPERTIES
+    &BANDSTRUCTURE
+      &BANDSTRUCTURE_PATH
+        NPOINTS 12
+        SPECIAL_POINT L 0.5 0.5 0.5
+        SPECIAL_POINT GAMMA 0 0 0
+        SPECIAL_POINT X 0.5 0.0 0.5
+      &END BANDSTRUCTURE_PATH
+      &GW
+        EPS_FILTER 1.0E-10
+        FREQ_MAX_FIT 27.211
+        FROZEN_CORE_BELOW_VBM [eV] 30
+        NUM_TIME_FREQ_POINTS 24
+        &RI_RS
+          &AUTO_RI
+          &END AUTO_RI
+        &END RI_RS
+      &END GW
+    &END BANDSTRUCTURE
+  &END PROPERTIES
+  &SUBSYS
+    &CELL
+      A 0.0 1.808 1.808
+      B 1.808 0.0 1.808
+      C 1.808 1.808 0.0
+      PERIODIC XYZ
+    &END CELL
+    &COORD
+      SCALED
+      B 0.0 0.0 0.0
+      N 0.25 0.25 0.25
+    &END COORD
+    &KIND B
+      POTENTIAL ALL
+      LEBEDEV_GRID 110
+      RADIAL_GRID 100
+      &BASIS ORB
+        16
+        1 0 0 1 1
+        8564.8660687000 1.0
+        1 0 0 1 1
+        1284.1516263000 1.0
+        1 0 0 1 1
+        292.2787160400 1.0
+        1 0 0 1 1
+        82.7754691760 1.0
+        1 0 0 1 1
+        27.0179392690 1.0
+        1 0 0 1 1
+        9.8149619660 1.0
+        1 0 0 1 1
+        3.9318559059 1.0
+        1 0 0 1 1
+        1.6595599712 1.0
+        1 0 0 1 1
+        0.5331870200 1.0
+        1 0 0 1 1
+        0.2665935100 1.0
+        2 1 1 1 1
+        22.4538758030 1.0
+        2 1 1 1 1
+        5.1045058330 1.0
+        2 1 1 1 1
+        1.4986081344 1.0
+        2 1 1 1 1
+        0.5385771600 1.0
+        2 1 1 1 1
+        0.2692885800 1.0
+        3 2 2 1 1
+        0.7500594200 1.0
+      &END BASIS
+    &END KIND
+    &KIND N
+      POTENTIAL ALL
+      LEBEDEV_GRID 110
+      RADIAL_GRID 100
+      &BASIS ORB
+        17
+        1 0 0 1 1
+        19730.8006470000 1.0
+        1 0 0 1 1
+        2957.8958745000 1.0
+        1 0 0 1 1
+        673.2213359500 1.0
+        1 0 0 1 1
+        190.6824949400 1.0
+        1 0 0 1 1
+        62.2954418980 1.0
+        1 0 0 1 1
+        22.6541611820 1.0
+        1 0 0 1 1
+        8.9791477428 1.0
+        1 0 0 1 1
+        3.6863002370 1.0
+        1 0 0 1 1
+        0.7865398200 1.0
+        1 0 0 1 1
+        0.2677997200 1.0
+        2 1 1 1 1
+        49.2003805100 1.0
+        2 1 1 1 1
+        11.3467905370 1.0
+        2 1 1 1 1
+        3.4273972411 1.0
+        2 1 1 1 1
+        1.1785525134 1.0
+        2 1 1 1 1
+        0.3780331700 1.0
+        2 1 1 1 1
+        0.1473661500 1.0
+        3 2 2 1 1
+        0.3612294900 1.0
+      &END BASIS
+    &END KIND
+  &END SUBSYS
+&END FORCE_EVAL
